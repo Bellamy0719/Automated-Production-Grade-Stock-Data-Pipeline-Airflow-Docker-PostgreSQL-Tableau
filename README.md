@@ -29,7 +29,6 @@ It emphasizes automation, incremental updates, and observability, serving as a p
           ▼
  ┌───────────────────┐
  │    Validate       │  ← Nulls, Duplicates, Price sanity
- │  (GreatExp proto) │
  └───────────────────┘
           │
           ▼
@@ -64,7 +63,8 @@ It emphasizes automation, incremental updates, and observability, serving as a p
 ### Pipeline Steps
 ### Step 1. Data Extraction (Extract)
 
-Purpose
+Purpose:
+
 Automate the daily extraction of stock OHLCV data from the yfinance API for multiple tickers (AAPL, MSFT, AMZN, GOOGL, TSLA).
 Located in: [daily_stock_pipeline.py](dags/daily_stock_pipeline.py)
 
@@ -75,12 +75,14 @@ data = yf.download(["AAPL", "MSFT", "AMZN"], period="1y", interval="1d")
 data.to_csv("/opt/airflow/data/raw/stocks.csv")
 ```
 
-Summary
+Summary:
+
 Airflow orchestrates recurring extractions, ensuring the pipeline runs consistently and captures up-to-date data.
 
 ### Step 2. Data Transformation (Transform)
 
-Purpose
+Purpose:
+
 Clean and enrich stock data with technical indicators for trading insights.
 Located in: [daily_stock_pipeline.py](dags/daily_stock_pipeline.py)
 
@@ -90,12 +92,14 @@ df["RSI_14"] = compute_rsi(df["Close"], 14)
 df["MACD"], df["Signal"] = compute_macd(df["Close"])
 ```
 
-Summary
+Summary:
+
 Pandas performs feature engineering with time-based calculations (SMA, RSI, MACD, Bollinger Bands), transforming raw data into analytical signals.
 
 ### Step 3. Data Validation
 
-Purpose
+Purpose:
+
 Perform data-quality checks to maintain trust and consistency.
 Located in: [daily_stock_pipeline.py](dags/daily_stock_pipeline.py)
 
@@ -104,12 +108,14 @@ assert df["Close"].notnull().all(), "Missing closing prices detected!"
 assert df["Date"].is_unique, "Duplicate dates found!"
 ```
 
-Summary
+Summary:
+
 Ensures data integrity and prevents invalid or duplicate records from entering the database.
 
 ### Step 4. Load to PostgreSQL
 
-Purpose
+Purpose:
+
 Load validated and enriched data into PostgreSQL for durable storage and downstream access.
 Located in: [daily_stock_pipeline.py](dags/daily_stock_pipeline.py)
 
@@ -118,12 +124,14 @@ engine = create_engine("postgresql+psycopg2://user:pwd@db:5432/stocks")
 df.to_sql("stock_features", engine, if_exists="append", index=False)
 ```
 
-Summary
+Summary:
+
 PostgreSQL serves as the central analytical store, supporting Tableau visualization and SQL-based analysis.
 
 ### Step 5. Orchestration — Airflow + Docker
 
-Purpose
+Purpose:
+
 Automate and schedule daily ETL using Airflow DAGs, containerized via Docker for portability.
 
 Docker set up Located in: [docker/docker-compose.yaml](docker/docker-compose.yaml)
@@ -139,12 +147,14 @@ with DAG("daily_stock_pipeline", schedule_interval="@daily", ...) as dag:
     extract_task >> transform_task >> validate_task >> load_task
 ```
 
-Summary
+Summary:
+
 Airflow enables production-grade scheduling, dependency management, and monitoring of ETL workflows.
 
 ### Step 6. Visualization — Tableau
 
-Purpose
+Purpose:
+
 Connect Tableau to PostgreSQL and visualize daily performance metrics and trading indicators.
 
 ![Tableau database screenshot](images/tableau_database.png)
@@ -154,14 +164,15 @@ Connect Tableau to PostgreSQL and visualize daily performance metrics and tradin
 ![Tableau database screenshot](images/tableau_buy_sell_signal.png)
 ![Tableau database screenshot](images/tableau_rsi.png)
 
-Summary
+Summary:
+
 Interactive dashboards display stock trends, SMA crossovers, RSI levels, and buy/sell signals for intuitive insights.
 
 
 
 
- Project Structure
-```bash
+### Project Structure
+```
 airflow-stock-pipeline/
 ├── dags/                  # Airflow DAGs (Python)
 ├── docker/                # Docker configs & Dockerfile
@@ -171,7 +182,7 @@ airflow-stock-pipeline/
 └── README.md
 ```
 
-Future Improvements
+### Future Improvements
 
 - Parameterization: Move tickers & configs to Airflow Variables / .env
 - Monitoring & Alerts: Prometheus + Grafana, Slack/email alerts
@@ -181,7 +192,7 @@ Future Improvements
 - Data governance: Great Expectations reports, schema versioning
 - Engineering practices: CI/CD with Docker builds, unit tests, black/flake8 auto-formatting
 
-Features
+### Features
 - Automated daily stock ETL (AAPL, MSFT, AMZN, GOOGL, TSLA)
 - Incremental updates (no duplicate inserts)
 - Technical indicators: SMA, RSI, MACD, Bollinger Bands, Volatility
@@ -189,7 +200,7 @@ Features
 - Logging with Airflow-friendly format
 - Data quality checks (nulls, duplicates, invalid prices)
 
-How to Run
+### How to Run
 1. Copy the repo
    git clone https://github.com/Bellamy0719/airflow-stock-pipeline.git
    cd airflow-stock-pipeline

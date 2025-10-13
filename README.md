@@ -66,7 +66,7 @@ It emphasizes automation, incremental updates, and observability, serving as a p
 
 Purpose
 Automate the daily extraction of stock OHLCV data from the yfinance API for multiple tickers (AAPL, MSFT, AMZN, GOOGL, TSLA).
-Located in: [notebooks/databricks_streaming_producer.ipynb](notebooks/databricks_streaming_producer.ipynb)
+Located in: [daily_stock_pipeline.py](dags/daily_stock_pipeline.py)
 
 ```
 # Example: extract task
@@ -82,7 +82,7 @@ Airflow orchestrates recurring extractions, ensuring the pipeline runs consisten
 
 Purpose
 Clean and enrich stock data with technical indicators for trading insights.
-Located in: [notebooks/databricks_streaming_producer.ipynb](notebooks/databricks_streaming_producer.ipynb)
+Located in: [daily_stock_pipeline.py](dags/daily_stock_pipeline.py)
 
 ```
 df["SMA_20"] = df["Close"].rolling(20).mean()
@@ -97,7 +97,7 @@ Pandas performs feature engineering with time-based calculations (SMA, RSI, MACD
 
 Purpose
 Perform data-quality checks to maintain trust and consistency.
-Located in: [notebooks/databricks_streaming_producer.ipynb](notebooks/databricks_streaming_producer.ipynb)
+Located in: [daily_stock_pipeline.py](dags/daily_stock_pipeline.py)
 
 ```
 assert df["Close"].notnull().all(), "Missing closing prices detected!"
@@ -111,7 +111,7 @@ Ensures data integrity and prevents invalid or duplicate records from entering t
 
 Purpose
 Load validated and enriched data into PostgreSQL for durable storage and downstream access.
-Located in: [notebooks/databricks_streaming_producer.ipynb](notebooks/databricks_streaming_producer.ipynb)
+Located in: [daily_stock_pipeline.py](dags/daily_stock_pipeline.py)
 
 ```
 engine = create_engine("postgresql+psycopg2://user:pwd@db:5432/stocks")
@@ -125,6 +125,8 @@ PostgreSQL serves as the central analytical store, supporting Tableau visualizat
 
 Purpose
 Automate and schedule daily ETL using Airflow DAGs, containerized via Docker for portability.
+
+Docker set up Located in: [docker/docker-compose.yaml](docker/docker-compose.yaml)
 
 Airflow task dependency order
 ![Tableau database screenshot](images/airflow_task_dependency_order.png)
@@ -161,74 +163,13 @@ Interactive dashboards display stock trends, SMA crossovers, RSI levels, and buy
  Project Structure
 ```bash
 airflow-stock-pipeline/
-├── dags/                  # Airflow DAGs
-├── docker/                # Docker configs
-├── config/                # Variables and env templates
+├── dags/                  # Airflow DAGs (Python)
+├── docker/                # Docker configs & Dockerfile
 ├── tests/                 # Unit tests (pytest)
-├── notebooks/             # Exploratory notebooks / Tableau demo
+├── images/                # Exploratory analysis / Tableau demo
 ├── .github/workflows/     # CI/CD workflows
+└── README.md
 ```
-
-flowchart TD
-    A[Fetch stock data] 
-    A --> B[Transform & add indicators]
-    B --> C[Validate data quality]
-    C --> D[Load into PostgreSQL]
-    D --> E[Visualize in Tableau]
-
-# Airflow ETL Pipeline with Docker, PostgreSQL, and Tableau
-
-## 📌 Overview
-Portfolio project demonstrating an **ETL pipeline** orchestrated with **Apache Airflow (Dockerized)**.  
-Data is extracted via Python (Pandas), transformed with feature engineering, and loaded into **PostgreSQL**.  
-Finally, data is visualized in **Tableau** dashboards.  
-
-This project showcases **production-oriented ETL design**, data quality checks, and orchestration using Airflow.
-
----
-
-## 🏗️ Architecture
-
-```
-      yfinance API
-           │
-           ▼
-   ┌──────────────┐
-   │   Extract    │
-   │   (Pandas)   │
-   └──────────────┘
-           │
-           ▼
-  ┌──────────────────┐
-  │    Transform     │
-  │   - SMA, RSI     │
-  │   - MACD, Boll   │
-  │   - Flags        │
-  └──────────────────┘
-           │
-           ▼
-   ┌───────────────┐
-   │     Load      │
-   │ PostgreSQL DB │
-   └───────────────┘
-           │
-           ▼
-   ┌───────────────┐
-   │ Visualization │
-   │   Tableau BI  │
-   └───────────────┘
-
-   Orchestrated by:
-   ┌───────────────┐
-   │   Airflow     │  ———— Daily Dags(python script)
-   │ (Dockerized)  │
-   └───────────────┘
-```
-
-Visualization Example
-
-
-(Insert Tableau screenshot here — e.g., SMA + Buy/Sell signals on AAPL)
 
 Future Improvements
 
